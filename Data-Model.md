@@ -1,7 +1,7 @@
 # Схема БД
 
 ### SQL :
-<img src="https://i.postimg.cc/kgJYDcMm/2020-10-22-21-46-00.png" alt="drawing" width="400"/>
+<img src="https://i.postimg.cc/nLphCLmR/sea-trips-sql-model-2.png" alt="drawing" width="400"/>
 
 ### NOSQL:
 <img src="https://i.postimg.cc/P51frdqc/2020-10-22-21-46-14.png" alt="drawing" width="400"/>
@@ -9,21 +9,21 @@
 # Список сущностей
 
 ### SQL:
-Sea Trip – сущность морского путешествия, включает в себя следующие атрибуты:
-Id – уникальный идентификатор
-ShipName – Название судна
-Commander – Имя командира
-DepartureId – уникальный идентификатор начальной точки путешествия
-DestanationId – уникальный идентификатор конечной точки путешествия
-StartDate – дата начала путешествия в формате yyyyMMdd
-EndDate – дата окончания путешествия в формате yyyyMMdd
-Distance – расстояние пройденное судном за время путешествия
+1. Sea Trip – Cущность морского путешествия, включает в себя следующие атрибуты:  
+`Id`: Int – уникальный идентификатор  
+`ShipName`: String – Название судна  
+`Commander`: String – Имя командира  
+`DepartureId`: Int – уникальный идентификатор начальной точки путешествия  
+`DestanationId`: Int – уникальный идентификатор конечной точки путешествия  
+`StartDate`: Date – дата начала путешествия  
+`EndDate`: Date – дата окончания путешествия  
+`Distance`: Double – расстояние пройденное судном за время путешествия  
 
-Point – точка на земном шаре (мб. город, порт, остров и тп.):
-Id – уникальный идентификатор
-Name – название точки
-Lat – широта
-Lon – долгота
+2. Point – точка на земном шаре (мб. город, порт, остров и тп.):  
+`Id`: Int – уникальный идентификатор  
+`Name`: String – название точки  
+`Lat`: Double – широта  
+`Lon`: Double – долгота  
 
 ### NOSQL(MongoDB):
 
@@ -31,40 +31,87 @@ Lon – долгота
 
 # Оценка объема информации:
 
-Пусть совокупность полей (“shipName”, “commander”, “startDate”, “endDate”, “distance”, “departure”, destination”) занимает N памяти, M – число путешествий, вложенные поля “name”, “lat”, “lon” – занимают K памяти.
+### MongoDB ("чистый" объем):
+1. SeaTrip:  
+`shipName` - 50B  
+`commander` - 50B  
+`startDate` - 4B  
+`endDate` - 4B  
+`distance` - 8B  
 
-Тогда хранение данных:
+2. Point:  
+`name` - 32B  
+`lat` - 8B  
+`lon` - 8B  
 
-В MongoDB будет занимать M*(N+2*K) = M*N + 2*M*K
+Тогда чистый объем информации будет равен  `N * (size(SeaTrips) + P(=2) * size(Point))` = 212N байт, Где N - количество путешествий, P - количество точек для каждого путешествия, равное 2.
 
-В реляционной БД будет занимать M*N + 2*M*K
+### MongoDB (фактический объем):
+1. SeaTrip:  
+`_id` - 12B  
+`shipName` - 50B  
+`commander` - 50B  
+`startDate` - 4B  
+`endDate` - 4B  
+`distance` - 8B  
+`departure` - 12B  
+`destination` - 12B  
 
-Тогда при условии того, что N = (50 байт название судна + 50 байт имя командира + 8 байт дистанция + 16 байта время начала и окончания), K = (32 байта название + 16 байт координаты), пусть число путешествий M = 1200.
+2. Point:  
+`_id` - 12B  
+`name` - 32B  
+`lat` - 8B  
+`lon` - 8B  
 
-Тогда хранение данных будет занимать:
+Тогда фактический объем информации будет равен  `N * (size(SeaTrips) + P(=2) * size(Point))` = N(152 + 120) = 272N байт, Где N - количество путешествий, P - количество точек для каждого путешествия, равное 2. 
 
-В MongoDB – 1200 * 124 + 2 * 1200 * 48 = 244 800 байт
+**Избыточность модели данных MongoDB: 272N/212N**
 
-В реляционной БД - 244 800 байт
+### SQL ("чистый" объем):
+1. SeaTrip:  
+`ShipName` – 50B  
+`Commander` – 50B  
+`StartDate` – 3B  
+`EndDate` – 3B  
+`Distance` – 8B  
 
-Таким образом количество чистой памяти, занимаемая реляционной БД, не отличается от MongoDB.
+2. Point:  
+`Name` – 32B  
+`Lat` – 8B  
+`Lon` – 8B  
 
-Количество памяти, занимаемое MongDB с учетом типов <Timestamp> (4 байта) и <ObjectId> (12 байт) = 1200 * 116 + 2 * 1200 * 60 = 283 200 байт.
+Тогда чистый объем информации будет равен  `N * (size(SeaTrips) + P(=2) * size(Point))` = 210N байт, Где N - количество путешествий, P - количество точек для каждого путешествия, равное 2.
 
-Количество памяти, занимаемое реляционной БД с учетом полей id (4 байта) = 1200 * 136 + 2 * 1200 * 52 = 288 000 байт.
+### SQL (фактический объем):
+1. SeaTrip:  
+`Id` – 4B  
+`ShipName` – 50B  
+`Commander` – 50B  
+`DepartureId` – 4B  
+`DestanationId` – 4B  
+`StartDate` – 3B  
+`EndDate` – 3B  
+`Distance` – 8B  
 
-Таким образом MongoDB выигрывает реляционные БД при учете всей информации хранимой в модели.
+2. Point:  
+`Id` – 4B  
+`Name` – 32B  
+`Lat` – 8B  
+`Lon` – 8B  
 
-Формула роста памяти для MongoDB при увеличении количества моделей будет иметь вид: N * (116 + 2 * 60) = 236N, для SQL модели: 240N. Следовательно, с увеличением количества записей реляционная БД будет занимать в 60/59 раз больше памяти.
+Тогда чистый объем информации будет равен  `N * (size(SeaTrips) + P(=2) * size(Point))` = 230N байт, Где N - количество путешествий, P - количество точек для каждого путешествия, равное 2.
+
+**Избыточность модели данных SQL: 230N/210N**
 
 ### Запрос на поиск путешествия по id по всей коллекции путешествий (без учета индексов):
 
 В MongoDb – O(M)
-В SQL БД – O(2 * (M * 2M)) = O(4M2), т.к. необходимо сделать 2 раза операцию join на таблицу Point; размер таблицы Point - 2M, таблицы SeaTrips - M
+В SQL БД – O(2 * (M * 2M)) = O(4M^2), т.к. необходимо сделать 2 раза операцию join на таблицу Point; размер таблицы Point - 2M, таблицы SeaTrips - M
 
 # Запросы:
 
-Создание записи: 
+**Добавление путешествия**:  
+MongoDB:  
 ```python
 db.seaTrips.insertOne(
 {
@@ -87,14 +134,53 @@ destination: {
     "lon": 75.313
   },
 })
+```  
+SQL
+```sql
+INSERT INTO Point VALUES(...)
+INSERT INTO SeaTrip VALUES(...)
 ```
 
-Поиск записи:
+**Поиск записи по id:**
+MongoDB:  
 ```python
 db.seaTrips.find({_id:1})
+```  
+SQL
+```sql
+SELECT SeaTrip.ShipName, SeaTrip.Commander, Point.name as `Departure`, 
+Point.name as `Destination`, SeaTrip.StartDate, SeaTrip.EndDate, SeaTrip.Distance FROM SeaTrip
+LEFT JOIN Point
+ON Point.Id = SeaTrip.DestinationId
+LEFT JOIN Point
+ON Point.Id = SeaTrip.DepartureId
+WHERE SeaTrip.Id = [id]
 ```
 
-Удаление записи:
+**Поиск путешествий в определенный временной интервал:**  
+MongoDB:  
 ```python
-db.seaTrips.remove({_id:1})
+db.seaTrips.find(
+startDate: {
+   $gte: "Sun May 30 20:40:36 +0000 2010"
+},
+endDate: {
+   $lt:"Mon May 30 18:47:00 +0000 2015",
+})
 ```
+
+SQL:  
+```sql
+SELECT SeaTrip.ShipName, SeaTrip.Commander, Point.name as `Departure`, 
+Point.name as `Destination`, SeaTrip.StartDate, SeaTrip.EndDate, SeaTrip.Distance FROM SeaTrip
+LEFT JOIN Point
+ON Point.Id = SeaTrip.DestinationId
+LEFT JOIN Point
+ON Point.Id = SeaTrip.DepartureId
+WHERE SeaTrip.startDate > "Sun May 30 20:40:36 +0000 2010"
+AND SeaTrip.startDate < "Mon May 30 18:47:00 +0000 2015"
+```
+
+# Сравнение MongoDB и SQL модели данных:  
+SQL требует меньше памяти: 230N против 272N. Написание SQL запросов занимает больше времени.
+Время доступа к данным является преимуществом MongoDB, потому что в SQL данные хранятся в 2 таблицах, а в MongoDB 1 коллекция (вложенные документы, данные не в нормальной форме).
