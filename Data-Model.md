@@ -1,7 +1,7 @@
 # Схема БД
 
 ### SQL :
-<img src="https://i.postimg.cc/nLphCLmR/sea-trips-sql-model-2.png" alt="drawing" width="400"/>
+<img src="https://i.postimg.cc/XN9G7Xp5/sea-trips-sql-model-3.png" alt="drawing" width="400"/>
 
 ### NOSQL:
 <img src="https://i.postimg.cc/P51frdqc/2020-10-22-21-46-14.png" alt="drawing" width="400"/>
